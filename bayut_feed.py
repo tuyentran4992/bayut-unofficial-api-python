@@ -3,7 +3,15 @@
 import csv
 import os
 import sys
+from pathlib import Path
 from apify_client import ApifyClient
+
+env_file = Path(__file__).resolve().with_name(".env")
+if env_file.is_file():
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip("'\""))
 
 ACTOR_ID = "JEBBiiZaGp1EX33sA"  # kotaro001/bayut-com-scraper
 OUTPUT_CSV = "bayut_under_dld.csv"

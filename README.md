@@ -45,7 +45,10 @@ run = client.actor("JEBBiiZaGp1EX33sA").call(run_input={
     "maxItems": 100,
 })
 items = client.dataset(run["defaultDatasetId"]).list_items().items
-deals = [r for r in items if (r.get("vsDldSoldMedianPercent") or 1) <= 0]
+deals = [
+    r for r in items
+    if r.get("vsDldSoldMedianPercent") is not None and r["vsDldSoldMedianPercent"] <= 0
+]
 print(f"Found {len(deals)} ready deals at or below 90-day DLD sold medians.")
 ```
 
@@ -59,17 +62,19 @@ curl -X POST "https://api.apify.com/v2/acts/kotaro001~bayut-com-scraper/run-sync
 
 ### Option C: Run the Full Starter Script (`bayut_under_dld.csv`)
 
-1. Install the Apify client and export your token (`cp .env.example .env` for local reference):
+1. Install the Apify client and configure your token (`bayut_feed.py` auto-loads `.env`, or reads `APIFY_TOKEN` from your shell):
 
 ```bash
-pip install -r requirements.txt
-export APIFY_TOKEN="apify_api_your_token_here"   # PowerShell: $env:APIFY_TOKEN="apify_api_your_token_here"
+pip install -r requirements.txt                 # macOS/Linux: pip3 install -r requirements.txt
+cp .env.example .env                            # then set APIFY_TOKEN inside .env
+# Or export directly:
+export APIFY_TOKEN="apify_api_your_token_here"  # PowerShell: $env:APIFY_TOKEN="apify_api_your_token_here"
 ```
 
 2. Run [`bayut_feed.py`](./bayut_feed.py) to fetch ready sale listings, sort ascending by `vsDldSoldMedianPercent <= 0`, and export `bayut_under_dld.csv`:
 
 ```bash
-python bayut_feed.py
+python bayut_feed.py                            # macOS/Linux: python3 bayut_feed.py
 ```
 
 Validate the full pipeline on an Apify Free account: the `$5/mo` Free credit covers up to `6,660` listings with the 50-row Free cap removed and no credit card required.
