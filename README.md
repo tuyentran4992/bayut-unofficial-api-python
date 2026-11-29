@@ -1,10 +1,10 @@
 # Bayut Unofficial API & Scraper (Python + MCP)
 
-Pull live UAE property listings from Bayut in **91 standardized flat columns**, joined with registered 90-day Dubai Land Department (DLD) sold medians, Golden Visa flags, and agent contact fields. Runs on Apify so you can query JSON or CSV from Python or an MCP client without buying residential proxies.
+Pull live UAE property listings from Bayut in **91 standardized flat columns**, joined with registered 90-day Dubai Land Department (DLD) sold medians, Golden Visa flags, and agent contact fields. Runs on Apify so you can query JSON or CSV from Python, cURL, or an MCP client without buying residential proxies.
 
 - **Actor:** [kotaro001/bayut-com-scraper](https://apify.com/kotaro001/bayut-com-scraper?fpr=kg5c4o) (Actor ID: `JEBBiiZaGp1EX33sA`)
 - **Developer Docs & 91-Column Schema:** [propdealradar.com/developers/bayut-api](https://propdealradar.com/developers/bayut-api)
-- **Sample JSON Dataset:** [actors.zapstackguides.com/samples/bayut-sale.json](https://actors.zapstackguides.com/samples/bayut-sale.json)
+- **Sample CSV Dataset:** [`sample_dubai_sale.csv`](./sample_dubai_sale.csv) (`15` masked UAE ready-sale records)
 - **Pricing:** `$0.55–$0.75/1K` listings (`$0.755/1K` on Free/Starter, `$0.554/1K` on Scale) + `$0` proxy fees. Apify's `$5/mo` Free credit covers up to `6,660` listings (50-row Free cap removed).
 - **Status:** Automated daily QA verified (530/530 passing checks) · Active daily monitoring
 
@@ -18,9 +18,9 @@ Building a Bayut pipeline from scratch runs into three immediate walls:
 
 [`kotaro001/bayut-com-scraper`](https://apify.com/kotaro001/bayut-com-scraper?fpr=kg5c4o) returns flat JSON or CSV across `28+` UAE communities (`buy`, `rent`, `commercial-buy`, and `commercial-rent`) from one API call. Every ready-sale row computes `vsDldSoldMedianPercent` by comparing asking `AED/sqft` against 90-day DLD sold medians (`dldBenchmarkBasis`: `building` when `n >= 3`, falling back to `community`, or `null` when transaction volume is thin).
 
-## Real Output Preview (`sample_dubai_marina.csv`)
+## Real Output Preview (`sample_dubai_sale.csv`)
 
-Inspect the first three unedited records from [`sample_dubai_marina.csv`](./sample_dubai_marina.csv) before running a single query (`15` total real records sourced from [`bayut-sale.json`](https://actors.zapstackguides.com/samples/bayut-sale.json) using the `bayut_feed.py` filter: `completionStatus == "ready"` and `vsDldSoldMedianPercent <= 0`):
+Inspect the first three real records from [`sample_dubai_sale.csv`](./sample_dubai_sale.csv) before running a single query (`15` total Dubai ready-sale records filtered with `completionStatus == "ready"` and `vsDldSoldMedianPercent <= 0`):
 
 | externalID | community | towerOrBuilding | price | pricePerSqftAed | dldMedianSoldPricePerSqftAed | vsDldSoldMedianPercent | dldSampleTransactionsCount | dldBenchmarkBasis | goldenVisaEligible | agent1Name | agent1Phone | agencyName |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- |
@@ -28,29 +28,45 @@ Inspect the first three unedited records from [`sample_dubai_marina.csv`](./samp
 | `16862936` | Mudon | Mudon Al Ranim 6 | `AED 3,340,000` | `1142.66` | `1809.32` | `-36.85` | `23` | `building` | `True` | `hidden` | `hidden` | `hidden` |
 | `17155415` | Mudon | Mudon Al Ranim 5 | `AED 3,600,000` | `1236.26` | `1931.58` | `-36.0` | `16` | `building` | `True` | `hidden` | `hidden` | `hidden` |
 
-*Note: Contact columns (`agent1Name`, `agent1Phone`, `agencyName`) are masked as `hidden` in [`sample_dubai_marina.csv`](./sample_dubai_marina.csv) for public privacy. Live Apify runs return populated contact fields for applicable records.*
+*Note: Contact columns (`agent1Name`, `agent1Phone`, `agencyName`) are masked as `hidden` in [`sample_dubai_sale.csv`](./sample_dubai_sale.csv) for public privacy. Live Apify runs return populated contact fields for applicable records under data protection laws.*
 
-## Quickstart (Python)
+## Quickstart (Python & cURL)
 
-1. Install the Apify client:
+### Option A: Minimal Python Snippet (12 Lines)
+
+```python
+from apify_client import ApifyClient
+
+client = ApifyClient("YOUR_APIFY_TOKEN")
+run = client.actor("JEBBiiZaGp1EX33sA").call(run_input={
+    "listingType": "buy",
+    "communities": ["Dubai Marina", "JBR"],
+    "completionStatus": "ready",
+    "maxItems": 100,
+})
+items = client.dataset(run["defaultDatasetId"]).list_items().items
+deals = [r for r in items if (r.get("vsDldSoldMedianPercent") or 1) <= 0]
+print(f"Found {len(deals)} ready deals at or below 90-day DLD sold medians.")
+```
+
+### Option B: Direct cURL Call (JSON Response)
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/kotaro001~bayut-com-scraper/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"listingType":"buy","communities":["Dubai Marina","JBR"],"completionStatus":"ready","maxItems":20}'
+```
+
+### Option C: Run the Full Starter Script (`bayut_under_dld.csv`)
+
+1. Install the Apify client and export your token (`cp .env.example .env` for local reference):
 
 ```bash
 pip install -r requirements.txt
+export APIFY_TOKEN="apify_api_your_token_here"   # PowerShell: $env:APIFY_TOKEN="apify_api_your_token_here"
 ```
 
-2. Set your Apify API token (`cp .env.example .env` for local reference, then export the variable):
-
-```bash
-export APIFY_TOKEN="apify_api_your_token_here"
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:APIFY_TOKEN="apify_api_your_token_here"
-```
-
-3. Run [`bayut_feed.py`](./bayut_feed.py) to query ready sale listings in `Dubai Marina` and `JBR`, filter for `vsDldSoldMedianPercent <= 0`, sort ascending, and export `bayut_under_dld.csv`:
+2. Run [`bayut_feed.py`](./bayut_feed.py) to fetch ready sale listings, sort ascending by `vsDldSoldMedianPercent <= 0`, and export `bayut_under_dld.csv`:
 
 ```bash
 python bayut_feed.py
@@ -100,6 +116,10 @@ Connect an AI agent or IDE directly to Apify's hosted MCP server at `https://mcp
 - **Identity & Pricing:** `externalID`, `title`, `propertyType`, `price`, `priceNumeric`, `pricePerSqftAed`, `areaSqft`, `bedrooms`, `bathrooms`
 - **Location & Status:** `emirate`, `community`, `towerOrBuilding`, `completionStatus`
 - **DLD & Market Spreads:** `dldMedianSoldPriceAed`, `dldMedianSoldPricePerSqftAed`, `vsDldSoldMedianPercent`, `dldSampleTransactionsCount`, `dldBenchmarkBasis`, `belowCommunityMedianPercent`
-- **Signals & Contacts:** `goldenVisaEligible`, `isVerified`, `isTruBroker`, `daysOnMarket`, `agent1Name`, `agent1Phone`, `agencyName`, `url` *(contact fields masked as `hidden` in `sample_dubai_marina.csv`)*
+- **Signals & Contacts:** `goldenVisaEligible`, `isVerified`, `isTruBroker`, `daysOnMarket`, `agent1Name`, `agent1Phone`, `agencyName`, `url` *(contact fields masked as `hidden` in [`sample_dubai_sale.csv`](./sample_dubai_sale.csv))*
 
-Full 91-column field dictionary, cURL and Node.js snippets, and pricing calculator: [https://propdealradar.com/developers/bayut-api](https://propdealradar.com/developers/bayut-api).
+Full 91-column field dictionary, Node.js snippets, and pricing calculator: [https://propdealradar.com/developers/bayut-api](https://propdealradar.com/developers/bayut-api).
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
