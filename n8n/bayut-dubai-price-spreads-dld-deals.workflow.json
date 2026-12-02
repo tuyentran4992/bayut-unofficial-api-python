@@ -1,0 +1,536 @@
+{
+  "name": "Track Bayut Dubai Real Estate Price Spreads & DLD Deals in Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Track Bayut Dubai Real Estate Price Spreads & DLD Deals in Google Sheets\n\n### How it works\n\nPulls live Dubai ready sales via `@apify/n8n-nodes-apify` (`v0.9.1`) running [kotaro001/bayut-com-scraper](https://apify.com/kotaro001/bayut-com-scraper?fpr=kg5c4o), clusters same-layout ads to compute multi-agency spreads, flags `< -40%` sqft anomalies as `Check Sqft Outlier`, syncs `Clean Deals` (key `externalID`) and `Price Spread Audit` (key `lowestExternalID`), and emails a 2-table Gmail digest.\n\n### Setup steps\n\n1. Install `@apify/n8n-nodes-apify` (`v0.9.1`): **n8n Cloud** (`+` -> Apify -> Install) or **Self-hosted** (*Settings -> Community Nodes -> Install*).\n2. [Make a copy of the 2-tab Google Sheet template](https://docs.google.com/spreadsheets/d/1PUHU_mr998ZMrBocGuLvYLQ0pI1gxgNU4kerO1k8Xjg/copy) (pre-formatted `Clean Deals` and `Price Spread Audit` tabs).\n3. Open **`Set Search Criteria`** and set `communities` (see [Apify Actor README](https://apify.com/kotaro001/bayut-com-scraper?fpr=kg5c4o#how-to-target-any-uae-emirate-community-sub-community-or-tower) for 52 UAE shortcuts & slugs), `maxItems` (default `150`), `googleSheetId`, and `recipientEmail`.\n4. Connect **Apify API**, **Google Sheets OAuth2**, and **Gmail OAuth2** credentials, run 1 test via `Manual Execution Trigger`, then activate.\n\n### Run cost & Customization\n\n- Runs inside Apify's **$5/mo Free credit**: `50` items (`$0.0425`/run), `100` (`$0.080`/run), `150` default (`$0.1175`/run ≈ `$3.53/mo`); `$0` proxy, `$0` LLM key.\n- Adjust thresholds (`-5%` to `-40%`), `minSpreadPercent` (`10`), or `requireVerifiedInDigest` in **`Set Search Criteria`**.",
+        "height": 896,
+        "width": 480
+      },
+      "id": "1dd92705-e1c6-4d65-bbd6-63f3a6dd4c67",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Start and configure search\n\nRuns daily at 8:00 AM or manually. Edit `communities` (see [Apify README](https://apify.com/kotaro001/bayut-com-scraper?fpr=kg5c4o#built-in-quick-shortcuts-52-popular-areas-all-uae-locations-supported) for 52 UAE shortcuts & slugs), `maxItems` (150), DLD range (`-40%` to `-5%`), Sheet ID, and email.",
+        "height": 512,
+        "width": 480,
+        "color": 7
+      },
+      "id": "c4b0bf19-3d84-4f5e-8b82-f15bb3b859b4",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Fetch and compute spreads\n\nRuns `kotaro001/bayut-com-scraper` via `@apify/n8n-nodes-apify`, clusters same-layout ads, computes spreads, and tags `< -40%` sqft outliers.",
+        "height": 320,
+        "width": 480,
+        "color": 7
+      },
+      "id": "64cc2def-a576-4ec1-8da5-8ffda00bccda",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        736,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Store clean deals\n\nUpserts 1 lowest-ask row per cluster into `Clean Deals` (24 cols, key `externalID`) via Map Automatically.",
+        "height": 368,
+        "width": 240,
+        "color": 7
+      },
+      "id": "d7cbaca3-3939-4383-9906-d8526a262c4c",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Audit multi-agency spreads\n\nFilters clusters with 2+ competing ads (`spreadAed > 0`) and upserts `Price Spread Audit` (18 cols, key `lowestExternalID`).",
+        "height": 320,
+        "width": 480,
+        "color": 7
+      },
+      "id": "a3f042a4-ec29-40f4-a4f4-a7e10286fea9",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Email top deals\n\nRanks Top 5 Under-DLD ready sales (per sqft) + Top 5 multi-agency spreads, skips silent runs, and sends the 2-table Gmail digest.",
+        "height": 304,
+        "width": 752,
+        "color": 7
+      },
+      "id": "6845fd5d-2b4a-441a-adf9-e92c696a06e3",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "b1a00001-0001-4000-8000-000000000011",
+      "name": "When Every Morning at 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1a00001-0001-4000-8000-000000000012",
+      "name": "Manual Execution Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-01",
+              "name": "communities",
+              "value": "[\"Business Bay\", \"Jumeirah Village Circle (JVC)\"]",
+              "type": "array"
+            },
+            {
+              "id": "cfg-02",
+              "name": "listingType",
+              "value": "buy",
+              "type": "string"
+            },
+            {
+              "id": "cfg-03",
+              "name": "completionStatus",
+              "value": "ready",
+              "type": "string"
+            },
+            {
+              "id": "cfg-04",
+              "name": "maxItems",
+              "value": 150,
+              "type": "number"
+            },
+            {
+              "id": "cfg-05",
+              "name": "dldDiscountThreshold",
+              "value": -5,
+              "type": "number"
+            },
+            {
+              "id": "cfg-05b",
+              "name": "maxDldDiscountFloor",
+              "value": -40,
+              "type": "number"
+            },
+            {
+              "id": "cfg-06",
+              "name": "minSpreadPercent",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "cfg-07",
+              "name": "requireVerifiedInDigest",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-08",
+              "name": "googleSheetId",
+              "value": "REPLACE_WITH_YOUR_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "cfg-09",
+              "name": "recipientEmail",
+              "value": "you@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a00001-0001-4000-8000-000000000013",
+      "name": "Set Search Criteria",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "JEBBiiZaGp1EX33sA",
+          "mode": "id"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ communities: $json.communities, listingType: $json.listingType, completionStatus: $json.completionStatus, maxItems: $json.maxItems, onlyVerified: false }) }}",
+        "memory": 1024,
+        "build": "latest"
+      },
+      "id": "b1a00001-0001-4000-8000-000000000014",
+      "name": "Retrieve Bayut Listings",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        780,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const config = $('Set Search Criteria').first().json;\nconst rawItems = $input.all().map((item) => item.json).filter((row) => row && typeof row === 'object');\n\nconst minSpreadPercent = Number(config.minSpreadPercent ?? 10);\nconst dldDiscountThreshold = Number(config.dldDiscountThreshold ?? -5);\nconst maxDldDiscountFloor = Number(config.maxDldDiscountFloor ?? -40);\nconst today = new Date().toISOString().slice(0, 10);\n\nconst norm = (val) => String(val ?? '').trim().toLowerCase().replace(/\\s+/g, ' ');\nconst toNum = (val) => {\n  if (val === null || val === undefined || val === '') return null;\n  const n = Number(val);\n  return Number.isFinite(n) ? n : null;\n};\n\nconst validRows = rawItems.filter((row) => {\n  const price = toNum(row.priceNumeric);\n  return price !== null && price > 0 && row.externalID;\n});\n\nconst clusters = new Map();\nfor (const row of validRows) {\n  const tower = norm(row.towerOrBuilding);\n  const sqft = toNum(row.areaSqft);\n  const beds = row.bedrooms === 0 || row.bedrooms === '0' ? '0' : String(row.bedrooms ?? 'na').trim();\n  const furn = norm(row.furnishing || 'unknown');\n\n  const key = tower && sqft && sqft > 0\n    ? `${tower}|${beds}|${Math.round(sqft)}|${furn}`\n    : `id:${String(row.externalID).trim()}`;\n\n  if (!clusters.has(key)) clusters.set(key, []);\n  clusters.get(key).push(row);\n}\n\nconst pickBestRow = (rows) => {\n  return [...rows].sort((a, b) => {\n    const pa = toNum(a.priceNumeric) ?? Number.MAX_SAFE_INTEGER;\n    const pb = toNum(b.priceNumeric) ?? Number.MAX_SAFE_INTEGER;\n    if (pa !== pb) return pa - pb;\n    if (Boolean(a.isVerified) !== Boolean(b.isVerified)) return a.isVerified ? -1 : 1;\n    if (Boolean(a.isTruBroker) !== Boolean(b.isTruBroker)) return a.isTruBroker ? -1 : 1;\n    const da = toNum(a.daysOnMarket) ?? Number.MAX_SAFE_INTEGER;\n    const db = toNum(b.daysOnMarket) ?? Number.MAX_SAFE_INTEGER;\n    return da - db;\n  })[0];\n};\n\nconst output = [];\nfor (const rows of clusters.values()) {\n  const best = pickBestRow(rows);\n  const prices = rows.map((r) => toNum(r.priceNumeric)).filter((p) => p !== null && p > 0);\n  const lowestPriceAed = Math.min(...prices);\n  const highestPriceAed = Math.max(...prices);\n  const spreadAed = highestPriceAed - lowestPriceAed;\n  const spreadPercent = lowestPriceAed > 0 ? Math.round((spreadAed / lowestPriceAed) * 1000) / 10 : 0;\n\n  const agencySet = new Set(\n    rows\n      .map((r) => String(r.agencyName || '').trim())\n      .filter((name) => name && name.toLowerCase() !== 'hidden')\n  );\n  const agencyCount = Math.max(1, agencySet.size);\n  const listingCount = rows.length;\n\n  const dldCount = toNum(best.dldSampleTransactionsCount) ?? 0;\n  const vsDld = toNum(best.vsDldSoldMedianPercent);\n  const isSqftOutlier = dldCount >= 3 && vsDld !== null && vsDld < maxDldDiscountFloor;\n  const isUnderDld = dldCount >= 3 && vsDld !== null && vsDld <= dldDiscountThreshold && !isSqftOutlier;\n  const isHighSpread = listingCount >= 2 && spreadPercent >= minSpreadPercent;\n  const isPriceDrop = Boolean(best.priceChanged);\n\n  const tags = [];\n  if (isSqftOutlier) tags.push('Check Sqft Outlier');\n  if (isUnderDld) tags.push('Under DLD');\n  if (isHighSpread) tags.push('High Spread');\n  if (isPriceDrop) tags.push('Price Drop');\n  const dealTag = tags.length ? tags.join(' + ') : 'Tracked';\n\n  const extId = String(best.externalID);\n  output.push({\n    _sortBucket: isUnderDld ? 0 : (isSqftOutlier ? 2 : 1),\n    json: {\n      externalID: extId,\n      lowestExternalID: extId,\n      community: best.community || '',\n      towerOrBuilding: best.towerOrBuilding || '',\n      bedrooms: best.bedrooms ?? '',\n      bathrooms: best.bathrooms ?? '',\n      areaSqft: toNum(best.areaSqft),\n      furnishing: best.furnishing || '',\n      completionStatus: best.completionStatus || '',\n      priceNumeric: toNum(best.priceNumeric),\n      pricePerSqftAed: toNum(best.pricePerSqftAed),\n      dldMedianSoldPriceAed: toNum(best.dldMedianSoldPriceAed),\n      dldMedianSoldPricePerSqftAed: toNum(best.dldMedianSoldPricePerSqftAed),\n      vsDldSoldMedianPercent: vsDld,\n      dldBenchmarkBasis: best.dldBenchmarkBasis || '',\n      dldSampleTransactionsCount: dldCount,\n      priceChanged: isPriceDrop,\n      priceDiffPercent: toNum(best.priceDiffPercent) ?? 0,\n      daysOnMarket: toNum(best.daysOnMarket),\n      isVerified: Boolean(best.isVerified),\n      isTruBroker: Boolean(best.isTruBroker),\n      agencyName: best.agencyName || '',\n      agencyCount,\n      listingCount,\n      lowestPriceAed,\n      highestPriceAed,\n      spreadAed,\n      spreadPercent,\n      dealTag,\n      url: best.url || `https://www.bayut.com/property/details-${extId}.html`,\n      lastAuditedDate: today,\n    },\n  });\n}\n\nreturn output\n  .sort((a, b) => {\n    if (a._sortBucket !== b._sortBucket) return a._sortBucket - b._sortBucket;\n    const va = a.json.vsDldSoldMedianPercent ?? 9999;\n    const vb = b.json.vsDldSoldMedianPercent ?? 9999;\n    if (va !== vb) return va - vb;\n    return b.json.spreadPercent - a.json.spreadPercent;\n  })\n  .map(({ json }) => ({ json }));"
+      },
+      "id": "b1a00001-0001-4000-8000-000000000015",
+      "name": "Analyze Price Spreads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Set Search Criteria').first().json.googleSheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Clean Deals",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "externalID"
+          ],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "b1a00001-0001-4000-8000-000000000016",
+      "name": "Update Deals in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1380,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-spread-01",
+              "leftValue": "={{ $json.listingCount }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "cond-spread-02",
+              "leftValue": "={{ $json.spreadAed }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1a00001-0001-4000-8000-000000000017",
+      "name": "Check Multi-Agency Listings",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1376,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Set Search Criteria').first().json.googleSheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Price Spread Audit",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "lowestExternalID"
+          ],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "b1a00001-0001-4000-8000-000000000018",
+      "name": "Audit Price Spreads in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1664,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const config = $('Set Search Criteria').first().json;\nconst rows = $input.all().map((item) => item.json).filter((r) => r && r.externalID);\n\nconst dldCutoff = Number(config.dldDiscountThreshold ?? -5);\nconst dldFloor = Number(config.maxDldDiscountFloor ?? -40);\nconst requireVerified = Boolean(config.requireVerifiedInDigest);\n\nconst esc = (v) => String(v ?? '')\n  .replace(/&/g, '&amp;')\n  .replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;')\n  .replace(/'/g, '&#39;');\n\nconst fmtNum = (n) => (typeof n === 'number' && Number.isFinite(n))\n  ? Math.round(n).toLocaleString('en-US')\n  : null;\n\nconst fmtAed = (n) => {\n  const s = fmtNum(n);\n  return s !== null ? `AED ${s}` : 'N/A';\n};\n\nconst fmtSqftPrice = (n) => {\n  const s = fmtNum(n);\n  return s !== null ? `AED ${s}/sqft` : 'N/A';\n};\n\nconst fmtBeds = (b) => (b === 0 || b === '0') ? 'Studio' : `${esc(b ?? 'N/A')}BR`;\nconst fmtSqft = (s) => (typeof s === 'number' && Number.isFinite(s) && s > 0)\n  ? `${Math.round(s).toLocaleString('en-US')} sqft`\n  : 'N/A';\n\nconst outlierCount = rows.filter((r) => {\n  return Number(r.dldSampleTransactionsCount ?? 0) >= 3\n    && typeof r.vsDldSoldMedianPercent === 'number'\n    && Number.isFinite(r.vsDldSoldMedianPercent)\n    && r.vsDldSoldMedianPercent < dldFloor;\n}).length;\n\nconst qualifying = rows\n  .filter((r) => {\n    const hasValidDld = Number(r.dldSampleTransactionsCount ?? 0) >= 3\n      && typeof r.vsDldSoldMedianPercent === 'number'\n      && Number.isFinite(r.vsDldSoldMedianPercent)\n      && r.vsDldSoldMedianPercent <= dldCutoff\n      && r.vsDldSoldMedianPercent >= dldFloor;\n    if (!hasValidDld) return false;\n    if (requireVerified && !r.isVerified) return false;\n    return true;\n  })\n  .sort((a, b) => a.vsDldSoldMedianPercent - b.vsDldSoldMedianPercent);\n\nconst multiAgencySpreads = rows\n  .filter((r) => Number(r.listingCount ?? 0) >= 2 && Number(r.spreadAed ?? 0) > 0)\n  .sort((a, b) => {\n    const spDiff = (Number(b.spreadPercent ?? 0)) - (Number(a.spreadPercent ?? 0));\n    if (spDiff !== 0) return spDiff;\n    return (Number(b.spreadAed ?? 0)) - (Number(a.spreadAed ?? 0));\n  });\n\nconst top5 = qualifying.slice(0, 5);\nconst topSpreads = multiAgencySpreads.slice(0, 5);\nconst shouldSendEmail = top5.length > 0 || topSpreads.length > 0;\n\nif (!shouldSendEmail) {\n  return [{\n    json: {\n      shouldSendEmail: false,\n      qualifyingCount: 0,\n      top5Count: 0,\n      topSpreadsCount: 0,\n      multiAgencyCount: multiAgencySpreads.length,\n      outlierCount,\n      totalClusters: rows.length,\n      emailSubject: '',\n      emailHtml: '',\n    },\n  }];\n}\n\nconst today = new Date().toISOString().slice(0, 10);\n\nconst underDldRowsHtml = top5.map((r, idx) => {\n  const title = `${esc(r.towerOrBuilding || r.community || 'Dubai Unit')} (${esc(r.community)})`;\n  const spreadText = Number(r.listingCount ?? 1) >= 2 && Number(r.spreadAed ?? 0) > 0\n    ? `${r.listingCount} ads (${r.agencyCount} agencies) | +${fmtAed(r.spreadAed)} (+${r.spreadPercent}%)`\n    : 'Single listing';\n  const safeUrl = String(r.url || '').startsWith('https://') ? esc(r.url) : '#';\n  const askSqftLine = typeof r.pricePerSqftAed === 'number' && Number.isFinite(r.pricePerSqftAed)\n    ? `<div style=\"color:#334155;font-size:11px;margin-top:2px;\">${fmtSqftPrice(r.pricePerSqftAed)}</div>`\n    : '';\n  const basisLabel = r.dldBenchmarkBasis ? `${esc(r.dldBenchmarkBasis)}, ` : '';\n  const salesCount = Number(r.dldSampleTransactionsCount ?? 0);\n  const dldPerSqftLine = (typeof r.dldMedianSoldPricePerSqftAed === 'number' && Number.isFinite(r.dldMedianSoldPricePerSqftAed))\n    ? `DLD 90d: ${fmtSqftPrice(r.dldMedianSoldPricePerSqftAed)} (${basisLabel}${salesCount} sales)`\n    : `DLD total median: ${fmtAed(r.dldMedianSoldPriceAed)} (${salesCount} sales)`;\n  const totalMedianNote = (typeof r.dldMedianSoldPricePerSqftAed === 'number' && Number.isFinite(r.dldMedianSoldPricePerSqftAed) && typeof r.dldMedianSoldPriceAed === 'number' && Number.isFinite(r.dldMedianSoldPriceAed))\n    ? `<div style=\"color:#94a3b8;font-size:10px;margin-top:1px;\">DLD total median: ${fmtAed(r.dldMedianSoldPriceAed)}</div>`\n    : '';\n\n  return `\n    <tr>\n      <td style=\"padding:12px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;\">\n        <div style=\"font-weight:700;color:#0f172a;font-size:14px;\">#${idx + 1} ${title}</div>\n        <div style=\"color:#475569;font-size:12px;margin-top:2px;\">${fmtBeds(r.bedrooms)} | ${fmtSqft(r.areaSqft)} | ${esc(r.furnishing || 'n/a')} | Verified: ${r.isVerified ? 'Yes' : 'No'}</div>\n        <div style=\"color:#64748b;font-size:12px;margin-top:4px;\">Multi-agency spread: ${esc(spreadText)}</div>\n      </td>\n      <td style=\"padding:12px 10px;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:top;white-space:nowrap;\">\n        <div style=\"font-weight:700;color:#0f172a;font-size:14px;\">${fmtAed(r.priceNumeric)}</div>\n        ${askSqftLine}\n        <div style=\"color:#047857;font-weight:700;font-size:12px;margin-top:2px;\">${r.vsDldSoldMedianPercent}% per sqft vs. DLD 90d</div>\n        <div style=\"color:#64748b;font-size:11px;margin-top:2px;\">${dldPerSqftLine}</div>\n        ${totalMedianNote}\n      </td>\n      <td style=\"padding:12px 10px;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:top;white-space:nowrap;\">\n        <a href=\"${safeUrl}\" style=\"display:inline-block;padding:6px 10px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:6px;font-size:12px;font-weight:600;\">View Listing</a>\n      </td>\n    </tr>`;\n}).join('');\n\nconst underDldSectionHtml = top5.length > 0 ? `\n  <h3 style=\"margin:18px 0 8px;font-size:15px;color:#0f172a;\">1. Top ${top5.length} Under-DLD Ready Sales (${dldFloor}% to ${dldCutoff}% per sqft vs. DLD 90d)</h3>\n  <table style=\"width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:16px;\">\n    <thead>\n      <tr style=\"background:#f8fafc;\">\n        <th style=\"padding:10px;text-align:left;font-size:12px;color:#334155;border-bottom:1px solid #cbd5e1;\">Property &amp; Multi-Agency Spread</th>\n        <th style=\"padding:10px;text-align:right;font-size:12px;color:#334155;border-bottom:1px solid #cbd5e1;\">Ask vs. DLD 90d (per sqft)</th>\n        <th style=\"padding:10px;text-align:right;font-size:12px;color:#334155;border-bottom:1px solid #cbd5e1;\">Link</th>\n      </tr>\n    </thead>\n    <tbody>\n      ${underDldRowsHtml}\n    </tbody>\n  </table>` : '';\n\nconst spreadRowsHtml = topSpreads.map((r, idx) => {\n  const title = `${esc(r.towerOrBuilding || r.community || 'Dubai Unit')} (${esc(r.community)})`;\n  const safeUrl = String(r.url || '').startsWith('https://') ? esc(r.url) : '#';\n  const spreadPct = Number.isFinite(Number(r.spreadPercent)) ? r.spreadPercent : 0;\n\n  return `\n    <tr>\n      <td style=\"padding:12px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;\">\n        <div style=\"font-weight:700;color:#0f172a;font-size:14px;\">#${idx + 1} ${title}</div>\n        <div style=\"color:#475569;font-size:12px;margin-top:2px;\">${fmtBeds(r.bedrooms)} | ${fmtSqft(r.areaSqft)} | ${esc(r.furnishing || 'n/a')} | Verified: ${r.isVerified ? 'Yes' : 'No'}</div>\n        <div style=\"color:#0369a1;font-size:12px;font-weight:600;margin-top:4px;\">${r.listingCount} ads across ${r.agencyCount} agencies</div>\n      </td>\n      <td style=\"padding:12px 10px;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:top;white-space:nowrap;\">\n        <div style=\"font-weight:700;color:#b45309;font-size:14px;\">+${fmtAed(r.spreadAed)} (+${spreadPct}%)</div>\n        <div style=\"color:#475569;font-size:11px;margin-top:2px;\">${fmtAed(r.lowestPriceAed)} &ndash; ${fmtAed(r.highestPriceAed)}</div>\n      </td>\n      <td style=\"padding:12px 10px;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:top;white-space:nowrap;\">\n        <a href=\"${safeUrl}\" style=\"display:inline-block;padding:6px 10px;background:#0369a1;color:#ffffff;text-decoration:none;border-radius:6px;font-size:12px;font-weight:600;\">View Lowest</a>\n      </td>\n    </tr>`;\n}).join('');\n\nconst spreadSectionHtml = topSpreads.length > 0 ? `\n  <h3 style=\"margin:18px 0 8px;font-size:15px;color:#0f172a;\">2. Top ${topSpreads.length} Multi-Agency Price Spreads (Same Building &amp; Layout)</h3>\n  <table style=\"width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:12px;\">\n    <thead>\n      <tr style=\"background:#f8fafc;\">\n        <th style=\"padding:10px;text-align:left;font-size:12px;color:#334155;border-bottom:1px solid #cbd5e1;\">Layout Cluster</th>\n        <th style=\"padding:10px;text-align:right;font-size:12px;color:#334155;border-bottom:1px solid #cbd5e1;\">Asking Spread (Low &ndash; High)</th>\n        <th style=\"padding:10px;text-align:right;font-size:12px;color:#334155;border-bottom:1px solid #cbd5e1;\">Link</th>\n      </tr>\n    </thead>\n    <tbody>\n      ${spreadRowsHtml}\n    </tbody>\n  </table>` : '';\n\nconst outlierNote = outlierCount > 0\n  ? ` <strong>${outlierCount}</strong> listing(s) below <strong>${dldFloor}%</strong> were held back as &quot;Check Sqft Outlier&quot; in Google Sheets (possible broker sqft typos).`\n  : '';\n\nconst emailSubject = `Dubai Bayut Deal Digest (${today}): ${top5.length} Under-DLD Picks | ${multiAgencySpreads.length} Multi-Agency Spreads`;\nconst emailHtml = `\n<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;color:#0f172a;\">\n  <h2 style=\"margin:0 0 8px;font-size:18px;color:#0f172a;\">Dubai Bayut Daily Deal Digest (${esc(today)})</h2>\n  <p style=\"margin:0 0 12px;font-size:13px;color:#475569;\">\n    Audited <strong>${rows.length}</strong> unique layout clusters across target communities. Found <strong>${multiAgencySpreads.length}</strong> multi-agency price spreads and <strong>${qualifying.length}</strong> ready sales between <strong>${dldFloor}%</strong> and <strong>${dldCutoff}%</strong> per sqft vs. 90-day DLD sold medians.${outlierNote}\n  </p>\n  ${underDldSectionHtml}\n  ${spreadSectionHtml}\n  <p style=\"margin:14px 0 0;font-size:11px;color:#64748b;\">\n    DLD discount compares listing AED/sqft against the 90-day DLD sold median AED/sqft (building median with 3+ sales, falling back to community median). Broker phone and WhatsApp fields omitted. Full logs synced to your Clean Deals and Price Spread Audit Google Sheets.\n  </p>\n</div>`.trim();\n\nreturn [{\n  json: {\n    shouldSendEmail: true,\n    qualifyingCount: qualifying.length,\n    top5Count: top5.length,\n    topSpreadsCount: topSpreads.length,\n    multiAgencyCount: multiAgencySpreads.length,\n    outlierCount,\n    totalClusters: rows.length,\n    emailSubject,\n    emailHtml,\n  },\n}];"
+      },
+      "id": "b1a00001-0001-4000-8000-000000000019",
+      "name": "Rank Deals and Create Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-email-01",
+              "leftValue": "={{ ($json.qualifyingCount || 0) + ($json.topSpreadsCount || 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1a00001-0001-4000-8000-000000000020",
+      "name": "Validate Qualifying Deals",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1664,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Set Search Criteria').first().json.recipientEmail }}",
+        "subject": "={{ $json.emailSubject }}",
+        "emailType": "html",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b1a00001-0001-4000-8000-000000000021",
+      "name": "Email Top 5 Deals Digest",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1936,
+        816
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Every Morning at 8am": {
+      "main": [
+        [
+          {
+            "node": "Set Search Criteria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Execution Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Search Criteria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Search Criteria": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Bayut Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Bayut Listings": {
+      "main": [
+        [
+          {
+            "node": "Analyze Price Spreads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Price Spreads": {
+      "main": [
+        [
+          {
+            "node": "Update Deals in Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Multi-Agency Listings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Rank Deals and Create Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Multi-Agency Listings": {
+      "main": [
+        [
+          {
+            "node": "Audit Price Spreads in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Deals and Create Email": {
+      "main": [
+        [
+          {
+            "node": "Validate Qualifying Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Qualifying Deals": {
+      "main": [
+        [
+          {
+            "node": "Email Top 5 Deals Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

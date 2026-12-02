@@ -116,6 +116,15 @@ Connect an AI agent or IDE directly to Apify's hosted MCP server at `https://mcp
 }
 ```
 
+## n8n Workflow Template (Daily Dubai Deal Alerts)
+
+Run a deterministic 7-step n8n automation every morning at 8:00 AM using the official Apify community node (`@apify/n8n-nodes-apify`, tested on `v0.9.1`) with `$0` external proxy fees and `$0` LLM API costs:
+
+- **Download Sanitized Workflow JSON:** [`n8n/bayut-dubai-price-spreads-dld-deals.workflow.json`](./n8n/bayut-dubai-price-spreads-dld-deals.workflow.json) (load in n8n via **Workflow -> Import from File**; credentials intentionally stripped)
+- **Ready-to-Copy 2-Tab Google Sheet:** [Make a Copy (`Clean Deals` + `Price Spread Audit`)](https://docs.google.com/spreadsheets/d/1PUHU_mr998ZMrBocGuLvYLQ0pI1gxgNU4kerO1k8Xjg/copy)
+- **What it does:** Pulls `150` live Dubai ready sales via [`kotaro001/bayut-com-scraper`](https://apify.com/kotaro001/bayut-com-scraper?fpr=kg5c4o), groups competing broker ads per apartment layout, tags `< -40%` square-foot anomalies as `Check Sqft Outlier`, updates both Google Sheet tabs in place (`Map Automatically`), and emails a 2-table Gmail digest (`Top 5 Under-DLD Ready Sales` + `Top 5 Multi-Agency Price Spreads`).
+- **Run cost:** `$0.1175` per `150`-listing run (`~$3.53/month` for 30 daily runs on Free/Bronze, inside Apify's `$5.00/month` Free credit).
+
 ## Key Output Fields (Subset of 91 Columns)
 
 - **Identity & Pricing:** `externalID`, `title`, `propertyType`, `price`, `priceNumeric`, `pricePerSqftAed`, `areaSqft`, `bedrooms`, `bathrooms`
